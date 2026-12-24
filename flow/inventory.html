@@ -1,0 +1,284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudioX Flow | Inventory</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090909;color:white;font-family:Arial,sans-serif;display:flex;min-height:100vh}
+.sidebar{width:240px;background:#111;border-right:1px solid #292929;padding:30px 20px}
+.logo{font-size:22px;font-weight:bold;margin-bottom:45px}
+.logo span{color:#888}
+.nav a{display:block;padding:14px;color:#999;text-decoration:none;border-radius:8px;margin-bottom:8px}
+.nav a:hover,.nav a.active{background:#252525;color:white}
+main{flex:1;padding:40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px;gap:15px}
+header p{color:#888;margin-top:8px}
+button{background:white;color:black;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold}
+.card{background:#141414;border:1px solid #292929;border-radius:12px;padding:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:25px}
+.stat{background:#141414;border:1px solid #292929;border-radius:10px;padding:22px}
+.stat p{color:#888;font-size:13px;margin-bottom:12px}
+.stat h2{font-size:25px}
+input{background:#1b1b1b;color:white;border:1px solid #333;padding:12px;border-radius:7px;width:100%;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:17px 10px;border-bottom:1px solid #292929;font-size:13px}
+th{color:#888;font-weight:normal}
+.status{padding:6px 10px;border-radius:20px;font-size:11px}
+.good{background:#183b2b;color:#78dba5}
+.low{background:#493819;color:#f1c46c}
+.action{background:#252525;color:white;padding:7px 10px;margin:2px}
+.delete{color:#ff8888}
+@media(max-width:700px){
+.sidebar{width:75px;padding:20px 8px}
+.logo{font-size:11px}
+.nav a{font-size:10px;padding:10px 5px}
+main{padding:20px 12px}
+.stats{grid-template-columns:1fr}
+.card{overflow-x:auto}
+header{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="logo">STUDIOX<span> FLOW</span></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="orders.html">Orders</a>
+<a href="customers.html">Customers</a>
+<a href="inventory.html" class="active">Inventory</a>
+<a href="payments.html">Payments</a>
+<a href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<main>
+<header>
+<div>
+<h1>Inventory</h1>
+<p>Manage anything your business sells.</p>
+</div>
+<button onclick="addProduct()">+ Add Item</button>
+</header>
+
+<section class="stats">
+<div class="stat"><p>Total Items</p><h2 id="total">0</h2></div>
+<div class="stat"><p>Total Units</p><h2 id="units">0</h2></div>
+<div class="stat"><p>Low Stock Items</p><h2 id="lowCount">0</h2></div>
+</section>
+
+<div class="card">
+<input id="search" placeholder="Search items..." oninput="searchProducts()">
+
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Category</th>
+<th>SKU</th>
+<th>Price</th>
+<th>Stock</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="products"></tbody>
+</table>
+</div>
+</main>
+
+<script src="data.js"></script>
+<script>
+const sampleProducts = [
+{id:"P001",name:"Classic T-Shirt",category:"Clothing",sku:"ST001",price:12000,stock:45},
+{id:"P002",name:"Leather Bag",category:"Accessories",sku:"ST002",price:35000,stock:8},
+{id:"P003",name:"Sports Shoes",category:"Footwear",sku:"ST003",price:48000,stock:32},
+{id:"P004",name:"Wrist Watch",category:"Accessories",sku:"ST004",price:25000,stock:60}
+];
+
+if (StudioXData.get("products").length === 0) {
+  StudioXData.save("products", sampleProducts);
+}
+let currencyRates = { NGN: 1 };
+
+async function loadCurrencyRates() {
+  try {
+    const response = await fetch("https://open.er-api.com/v6/latest/NGN");
+    const data = await response.json();
+
+    if (data.result === "success") {
+      currencyRates = data.rates;
+      renderProducts();
+    }
+  } catch (error) {
+    console.error("Currency rates unavailable:", error);
+  }
+}
+
+function formatMoney(amount) {
+  const settings = JSON.parse(localStorage.getItem("studioxSettings") || "{}");
+  const currency = settings.currency || "NGN";
+  const rate = currencyRates[currency];
+
+  if (rate === undefined) return "Rate unavailable";
+
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: currency
+  }).format((Number(amount) || 0) * rate);
+}
+function renderProducts() {
+  const products = StudioXData.get("products");
+  const table = document.getElementById("products");
+  table.innerHTML = "";
+
+  products.forEach(product => {
+    const row = document.createElement("tr");
+
+    const values = [
+  product.name,
+  product.category || "General",
+  product.sku,
+  formatMoney(product.price),
+  Number(product.stock)
+];
+
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+
+    const statusCell = document.createElement("td");
+    const status = document.createElement("span");
+    status.className = "status " + (Number(product.stock) <= 10 ? "low" : "good");
+    status.textContent = Number(product.stock) <= 10 ? "Low Stock" : "In Stock";
+    statusCell.appendChild(status);
+    row.appendChild(statusCell);
+
+    const actionCell = document.createElement("td");
+
+    const editButton = document.createElement("button");
+    editButton.className = "action";
+    editButton.textContent = "Edit";
+    editButton.onclick = () => editProduct(product.id);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "action delete";
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = () => deleteProduct(product.id);
+
+    actionCell.appendChild(editButton);
+    actionCell.appendChild(deleteButton);
+    row.appendChild(actionCell);
+
+    table.appendChild(row);
+  });
+
+  refreshStats();
+  searchProducts();
+}
+
+function refreshStats() {
+  const products = StudioXData.get("products");
+
+  document.getElementById("total").textContent = products.length;
+
+  document.getElementById("units").textContent =
+    products.reduce((sum, item) => sum + Number(item.stock), 0);
+
+  document.getElementById("lowCount").textContent =
+    products.filter(item => Number(item.stock) <= 10).length;
+}
+
+function searchProducts() {
+  const query = document.getElementById("search").value.toLowerCase();
+
+  document.querySelectorAll("#products tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(query) ? "" : "none";
+  });
+}
+
+function addProduct() {
+  const name = prompt("Enter item name:");
+  if (!name || !name.trim()) return;
+
+  const category = prompt("Enter category (e.g. Food, Clothing, Drinks):") || "General";
+
+  const price = Number(prompt("Enter selling price in naira:"));
+  if (!Number.isFinite(price) || price < 0) {
+    alert("Enter a valid price.");
+    return;
+  }
+
+  const stock = Number(prompt("Enter available quantity:"));
+  if (!Number.isInteger(stock) || stock < 0) {
+    alert("Enter a valid whole number for stock.");
+    return;
+  }
+
+  const product = {
+    id: "P" + Date.now(),
+    name: name.trim(),
+    category: category.trim() || "General",
+    sku: "SX" + Date.now().toString().slice(-6),
+    price,
+    stock
+  };
+
+  StudioXData.add("products", product);
+  renderProducts();
+  alert("Item saved successfully!");
+}
+
+function editProduct(id) {
+  const products = StudioXData.get("products");
+  const product = products.find(item => item.id === id);
+  if (!product) return;
+
+  const name = prompt("Edit item name:", product.name);
+  if (!name || !name.trim()) return;
+
+  const category = prompt("Edit category:", product.category || "General");
+  if (category === null) return;
+
+  const price = Number(prompt("Edit price:", product.price));
+  if (!Number.isFinite(price) || price < 0) {
+    alert("Enter a valid price.");
+    return;
+  }
+
+  const stock = Number(prompt("Edit stock quantity:", product.stock));
+  if (!Number.isInteger(stock) || stock < 0) {
+    alert("Enter a valid whole number for stock.");
+    return;
+  }
+
+  StudioXData.update("products", id, {
+    name: name.trim(),
+    category: category.trim() || "General",
+    price,
+    stock
+  });
+
+  renderProducts();
+}
+
+function deleteProduct(id) {
+  const confirmed = confirm("Are you sure you want to delete this item?");
+  if (!confirmed) return;
+
+  StudioXData.remove("products", id);
+  renderProducts();
+}
+
+renderProducts();
+loadCurrencyRates();
+</script>
+
+</body>
+</html>

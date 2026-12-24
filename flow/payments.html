@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudioX Flow | Payments</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090909;color:white;font-family:Arial,sans-serif;display:flex;min-height:100vh}
+.sidebar{width:240px;background:#111;border-right:1px solid #292929;padding:30px 20px}
+.logo{font-size:22px;font-weight:bold;margin-bottom:45px}
+.logo span{color:#888}
+.nav a{display:block;padding:14px;color:#999;text-decoration:none;border-radius:8px;margin-bottom:8px}
+.nav a:hover,.nav a.active{background:#252525;color:white}
+main{flex:1;padding:40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px}
+header p{color:#888;margin-top:8px}
+.card{background:#141414;border:1px solid #292929;border-radius:12px;padding:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:25px}
+.stat{background:#141414;border:1px solid #292929;border-radius:10px;padding:22px}
+.stat p{color:#888;font-size:13px;margin-bottom:12px}
+.stat h2{font-size:25px}
+.filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+input,select{background:#1b1b1b;color:white;border:1px solid #333;padding:12px;border-radius:7px}
+input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:17px 10px;border-bottom:1px solid #292929;font-size:13px}
+th{color:#888;font-weight:normal}
+.status{padding:6px 10px;border-radius:20px;font-size:11px}
+.paid{background:#183b2b;color:#78dba5}
+.pending{background:#493819;color:#f1c46c}
+.failed{background:#491f25;color:#ff8994}
+@media(max-width:700px){.sidebar{width:75px;padding:20px 8px}.logo{font-size:11px}.nav a{font-size:10px;padding:10px 5px}main{padding:20px 12px}.stats{grid-template-columns:1fr}.card{overflow-x:auto}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+<div class="logo">STUDIOX<span> FLOW</span></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="orders.html">Orders</a>
+<a href="customers.html">Customers</a>
+<a href="inventory.html">Inventory</a>
+<a href="payments.html" class="active">Payments</a>
+<a href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<main>
+<header>
+<div>
+<h1>Payments</h1>
+<p>Track incoming payments and transaction status.</p>
+</div>
+</header>
+
+<section class="stats">
+  <div class="stat">
+    <p>Total Received</p>
+    <h2 id="totalReceived">₦0</h2>
+  </div>
+
+  <div class="stat">
+    <p>Pending Payments</p>
+    <h2 id="pendingPayments">₦0</h2>
+  </div>
+
+  <div class="stat">
+    <p>Total Transactions</p>
+    <h2 id="totalTransactions">0</h2>
+  </div>
+</section>
+
+<div class="card">
+<div class="filters">
+<input id="search" placeholder="Search transactions..." oninput="filterPayments()">
+<select id="statusFilter" onchange="filterPayments()">
+<option value="all">All statuses</option>
+<option value="Paid">Paid</option>
+<option value="Pending">Pending</option>
+<option value="Failed">Failed</option>
+</select>
+</div>
+
+<table>
+<thead>
+<tr><th>Transaction</th><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th></tr>
+</thead>
+<tbody id="payments"></tbody>
+</table>
+</div>
+</main>
+
+<script src="data.js"></script>
+
+<script>
+let currencyRates = { NGN: 1 };
+
+async function loadCurrencyRates() {
+  try {
+    const response = await fetch("https://open.er-api.com/v6/latest/NGN");
+    const data = await response.json();
+
+    if (data.result === "success") {
+      currencyRates = data.rates;
+      renderPayments();
+    }
+  } catch (error) {
+    console.error("Currency rates unavailable:", error);
+  }
+}
+
+function money(amount) {
+  const settings = JSON.parse(
+    localStorage.getItem("studioxSettings") || "{}"
+  );
+
+  const currency = settings.currency || "NGN";
+  const rate = currencyRates[currency];
+
+  if (rate === undefined) return "Rate unavailable";
+
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: currency
+  }).format((Number(amount) || 0) * rate);
+}
+
+function renderPayments() {
+  const orders = StudioXData.get("orders");
+  const paid = orders.filter(order => order.status === "Paid");
+
+  const received = paid.reduce(
+    (total, order) => total + Number(order.amount || 0), 0
+  );
+
+  const pending = orders
+    .filter(order => order.status !== "Paid" && order.status !== "Cancelled")
+    .reduce((total, order) => total + Number(order.amount || 0), 0);
+
+  document.getElementById("totalReceived").textContent = money(received);
+  document.getElementById("pendingPayments").textContent = money(pending);
+  document.getElementById("totalTransactions").textContent = orders.length;
+
+  const table = document.getElementById("payments");
+  table.innerHTML = "";
+
+  orders.forEach(order => {
+    const status = order.status === "Paid" ? "Paid" :
+      order.status === "Cancelled" ? "Cancelled" : "Pending";
+
+    const row = document.createElement("tr");
+
+    const values = [
+      "TX-" + order.id,
+      "#" + order.id,
+      order.customer,
+      order.date || "Today",
+      money(order.amount)
+    ];
+
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+
+    const statusCell = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "status " + status.toLowerCase();
+    badge.textContent = status;
+    statusCell.appendChild(badge);
+    row.appendChild(statusCell);
+
+    table.appendChild(row);
+  });
+
+  filterPayments();
+}
+
+function filterPayments() {
+  const query = document.getElementById("search").value.toLowerCase();
+  const status = document.getElementById("statusFilter").value;
+
+  document.querySelectorAll("#payments tr").forEach(row => {
+    const matchesSearch = row.innerText.toLowerCase().includes(query);
+    const matchesStatus = status === "all" ||
+      row.cells[5].innerText.trim() === status;
+
+    row.style.display = matchesSearch && matchesStatus ? "" : "none";
+  });
+}
+
+renderPayments();
+loadCurrencyRates();
+</script>
+</body>
+</html>

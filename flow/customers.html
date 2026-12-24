@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudioX Flow | Customers</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090909;color:white;font-family:Arial,sans-serif;display:flex;min-height:100vh}
+.sidebar{width:240px;background:#111;border-right:1px solid #292929;padding:30px 20px}
+.logo{font-size:22px;font-weight:bold;margin-bottom:45px}
+.logo span{color:#888}
+.nav a{display:block;padding:14px;color:#999;text-decoration:none;border-radius:8px;margin-bottom:8px}
+.nav a:hover,.nav a.active{background:#252525;color:white}
+main{flex:1;padding:40px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px;gap:15px}
+header p{color:#888;margin-top:8px}
+button{background:white;color:black;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold}
+.card{background:#141414;border:1px solid #292929;border-radius:12px;padding:24px}
+input{background:#1b1b1b;color:white;border:1px solid #333;padding:13px;border-radius:7px;width:100%;margin-bottom:15px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:16px 12px;border-bottom:1px solid #292929;font-size:13px}
+th{color:#888;font-weight:normal}
+.avatar{background:#292929;border-radius:50%;padding:9px;margin-right:8px}
+.action{background:#252525;color:white;padding:8px 12px}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;overflow-y:auto;padding:20px}
+.modal-box{background:#141414;border:1px solid #333;border-radius:12px;padding:25px;max-width:750px;margin:30px auto}
+.modal-box h2{margin-bottom:20px}
+.field{margin-bottom:15px}
+.field label{display:block;color:#aaa;font-size:13px;margin-bottom:7px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:25px}
+.detail{background:#1b1b1b;padding:15px;border-radius:8px}
+.detail small{color:#888;display:block;margin-bottom:7px}
+.section-title{margin:25px 0 15px}
+.status{padding:6px 10px;border-radius:20px;font-size:11px;display:inline-block}
+.paid,.completed{background:#183b2b;color:#78dba5}
+.pending{background:#493819;color:#f1c46c}
+.shipped,.processing{background:#192f49;color:#81baff}
+.cancelled{background:#492020;color:#ff9999}
+.secondary{background:#292929;color:white}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.order-table{overflow-x:auto}
+.muted{color:#888;font-size:13px}
+@media(max-width:700px){
+.sidebar{width:75px;padding:20px 8px}
+.logo{font-size:11px}
+.nav a{font-size:10px;padding:10px 5px}
+main{padding:20px 12px}
+.card{overflow-x:auto}
+.details{grid-template-columns:1fr}
+.modal-box{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="logo">STUDIOX<span> FLOW</span></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="orders.html">Orders</a>
+<a href="customers.html" class="active">Customers</a>
+<a href="inventory.html">Inventory</a>
+<a href="payments.html">Payments</a>
+<a href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<main>
+<header>
+<div>
+<h1>Customers</h1>
+<p>Manage your customer relationships.</p>
+</div>
+<button onclick="addCustomer()">+ Add Customer</button>
+</header>
+
+<div class="card">
+<input id="search" placeholder="Search customers..." oninput="searchCustomers()">
+<table>
+<thead>
+<tr>
+<th>Customer</th><th>Email</th><th>Phone</th>
+<th>Orders</th><th>Total Spent</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="customers"></tbody>
+</table>
+</div>
+</main>
+
+<div class="modal" id="customerModal">
+<div class="modal-box">
+<h2 id="profileTitle">Customer Profile</h2>
+
+<div class="details">
+<div class="detail">
+<small>Customer name</small>
+<strong id="profileName"></strong>
+</div>
+<div class="detail">
+<small>Email</small>
+<strong id="profileEmail"></strong>
+</div>
+<div class="detail">
+<small>Phone</small>
+<strong id="profilePhone"></strong>
+</div>
+<div class="detail">
+<small>Total orders</small>
+<strong id="profileOrders"></strong>
+</div>
+<div class="detail">
+<small>Total spent on paid orders</small>
+<strong id="profileSpend"></strong>
+</div>
+</div>
+
+<h3 class="section-title">Order History</h3>
+<div class="order-table">
+<table>
+<thead>
+<tr>
+<th>Order ID</th><th>Date</th><th>Items</th><th>Amount</th><th>Status</th>
+</tr>
+</thead>
+<tbody id="customerOrderHistory"></tbody>
+</table>
+</div>
+
+<h3 class="section-title">Edit Customer Details</h3>
+
+<div class="field">
+<label>Name</label>
+<input id="editName">
+</div>
+<div class="field">
+<label>Email</label>
+<input id="editEmail" type="email">
+</div>
+<div class="field">
+<label>Phone</label>
+<input id="editPhone">
+</div>
+
+<div class="actions">
+<button onclick="saveCustomer()">Save Changes</button>
+<button class="secondary" onclick="createCustomerOrder()">+ New Order</button>
+<button class="secondary" onclick="closeProfile()">Close</button>
+</div>
+</div>
+</div>
+
+<script src="data.js"></script>
+<script>
+let selectedCustomerId = null;
+
+let currencyRates = { NGN: 1 };
+
+async function loadCurrencyRates() {
+  try {
+    const response = await fetch("https://open.er-api.com/v6/latest/NGN");
+    const data = await response.json();
+
+    if (data.result === "success") {
+      currencyRates = data.rates;
+      renderCustomers();
+
+      if (selectedCustomerId) {
+        viewCustomer(selectedCustomerId);
+      }
+    }
+  } catch (error) {
+    console.error("Currency rates unavailable:", error);
+  }
+}
+
+function money(value) {
+  const settings = JSON.parse(
+    localStorage.getItem("studioxSettings") || "{}"
+  );
+
+  const currency = settings.currency || "NGN";
+  const rate = currencyRates[currency];
+
+  if (rate === undefined) return "Rate unavailable";
+
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: currency
+  }).format((Number(value) || 0) * rate);
+}
+
+function getCustomerOrders(customer){
+  return StudioXData.get("orders").filter(order =>
+    order.customer.toLowerCase() === customer.name.toLowerCase()
+  );
+}
+
+function updateCustomerStats(){
+  const customers = StudioXData.get("customers");
+  const orders = StudioXData.get("orders");
+
+  customers.forEach(customer => {
+    const customerOrders = orders.filter(order =>
+      order.customer.toLowerCase() === customer.name.toLowerCase()
+    );
+
+    customer.orders = customerOrders.length;
+    customer.spend = customerOrders
+      .filter(order => order.status === "Paid")
+      .reduce((sum,order) => sum + Number(order.amount || 0),0);
+  });
+
+  StudioXData.save("customers",customers);
+}
+
+function renderCustomers(){
+  updateCustomerStats();
+
+  const customers = StudioXData.get("customers");
+  const table = document.getElementById("customers");
+  table.innerHTML = "";
+
+  customers.forEach(customer => {
+    const row = document.createElement("tr");
+
+    const values = [
+      customer.name,
+      customer.email || "Not provided",
+      customer.phone || "Not provided",
+      customer.orders || 0,
+      money(customer.spend)
+    ];
+
+    values.forEach((value,index) => {
+      const cell = document.createElement("td");
+
+      if(index === 0){
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        avatar.textContent = customer.name.charAt(0).toUpperCase();
+        cell.appendChild(avatar);
+      }
+
+      cell.appendChild(document.createTextNode(value));
+      row.appendChild(cell);
+    });
+
+    const actionCell = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "action";
+    button.textContent = "View";
+    button.onclick = () => viewCustomer(customer.id);
+
+    actionCell.appendChild(button);
+    row.appendChild(actionCell);
+    table.appendChild(row);
+  });
+
+  searchCustomers();
+}
+
+function searchCustomers(){
+  const query = document.getElementById("search").value.toLowerCase();
+
+  document.querySelectorAll("#customers tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(query) ? "" : "none";
+  });
+}
+
+function addCustomer(){
+  const name = prompt("Enter customer name:");
+  if(!name || !name.trim()) return;
+
+  const customers = StudioXData.get("customers");
+
+  if(customers.some(customer =>
+    customer.name.toLowerCase() === name.trim().toLowerCase()
+  )){
+    alert("This customer already exists.");
+    return;
+  }
+
+  const email = prompt("Enter customer email:") || "Not provided";
+  const phone = prompt("Enter customer phone:") || "Not provided";
+
+  StudioXData.add("customers",{
+    id:"C" + Date.now(),
+    name:name.trim(),
+    email,
+    phone,
+    orders:0,
+    spend:0
+  });
+
+  renderCustomers();
+  alert("Customer saved!");
+}
+
+function viewCustomer(id){
+  const customer = StudioXData.get("customers").find(item => item.id === id);
+  if(!customer) return;
+
+  selectedCustomerId = id;
+
+  document.getElementById("profileTitle").textContent = customer.name + "'s Profile";
+  document.getElementById("profileName").textContent = customer.name;
+  document.getElementById("profileEmail").textContent = customer.email || "Not provided";
+  document.getElementById("profilePhone").textContent = customer.phone || "Not provided";
+  document.getElementById("profileOrders").textContent = customer.orders || 0;
+  document.getElementById("profileSpend").textContent = money(customer.spend);
+
+  document.getElementById("editName").value = customer.name;
+  document.getElementById("editEmail").value = customer.email || "";
+  document.getElementById("editPhone").value = customer.phone || "";
+
+  const history = document.getElementById("customerOrderHistory");
+  history.innerHTML = "";
+
+  const orders = getCustomerOrders(customer);
+
+  if(orders.length === 0){
+    history.innerHTML = '<tr><td colspan="5">No orders yet.</td></tr>';
+  }
+
+  orders.forEach(order => {
+    const row = document.createElement("tr");
+
+    const itemNames = order.items && order.items.length
+      ? order.items.map(item => item.name + " × " + item.quantity).join(", ")
+      : "Older order";
+
+    [
+      order.id,
+      order.date || "Today",
+      itemNames,
+      money(order.amount),
+      order.status
+    ].forEach((value,index) => {
+      const cell = document.createElement("td");
+
+      if(index === 4){
+        const badge = document.createElement("span");
+        badge.className = "status " + order.status.toLowerCase();
+        badge.textContent = order.status;
+        cell.appendChild(badge);
+      }else{
+        cell.textContent = value;
+      }
+
+      row.appendChild(cell);
+    });
+
+    history.appendChild(row);
+  });
+
+  document.getElementById("customerModal").style.display = "block";
+}
+
+function saveCustomer(){
+  const customers = StudioXData.get("customers");
+  const customer = customers.find(item => item.id === selectedCustomerId);
+  if(!customer) return;
+
+  const newName = document.getElementById("editName").value.trim();
+
+  if(!newName){
+    alert("Customer name cannot be empty.");
+    return;
+  }
+
+  if(customers.some(item =>
+    item.id !== selectedCustomerId &&
+    item.name.toLowerCase() === newName.toLowerCase()
+  )){
+    alert("Another customer already has that name.");
+    return;
+  }
+
+  const oldName = customer.name;
+
+  customer.name = newName;
+  customer.email = document.getElementById("editEmail").value.trim() || "Not provided";
+  customer.phone = document.getElementById("editPhone").value.trim() || "Not provided";
+
+  StudioXData.save("customers",customers);
+
+  const orders = StudioXData.get("orders");
+  orders.forEach(order => {
+    if(order.customer.toLowerCase() === oldName.toLowerCase()){
+      order.customer = newName;
+      order.email = customer.email;
+      order.phone = customer.phone;
+    }
+  });
+
+  StudioXData.save("orders",orders);
+  renderCustomers();
+  viewCustomer(selectedCustomerId);
+  alert("Customer details updated!");
+}
+
+function createCustomerOrder(){
+  const customer = StudioXData.get("customers").find(
+    item => item.id === selectedCustomerId
+  );
+
+  if(!customer) return;
+
+  const name = customer.name;
+  const email = customer.email || "";
+  const phone = customer.phone || "";
+
+  window.location.href =
+    "orders.html?customer=" + encodeURIComponent(name) +
+    "&email=" + encodeURIComponent(email) +
+    "&phone=" + encodeURIComponent(phone);
+}
+
+function closeProfile(){
+  document.getElementById("customerModal").style.display = "none";
+}
+
+renderCustomers();
+loadCurrencyRates();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudioX Flow | Settings</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090909;color:white;font-family:Arial,sans-serif;display:flex;min-height:100vh}
+.sidebar{width:240px;background:#111;border-right:1px solid #292929;padding:30px 20px}
+.logo{font-size:22px;font-weight:bold;margin-bottom:45px}
+.logo span{color:#888}
+.nav a{display:block;padding:14px;color:#999;text-decoration:none;border-radius:8px;margin-bottom:8px}
+.nav a:hover,.nav a.active{background:#252525;color:white}
+main{flex:1;padding:40px;max-width:1100px}
+header{margin-bottom:35px}
+header p{color:#888;margin-top:8px}
+.card{background:#141414;border:1px solid #292929;border-radius:12px;padding:25px;margin-bottom:20px}
+.card h2{font-size:18px;margin-bottom:8px}
+.description{color:#888;font-size:13px;margin-bottom:25px}
+.field{margin-bottom:20px}
+label{display:block;color:#bbb;font-size:13px;margin-bottom:9px}
+input,select{width:100%;background:#1b1b1b;color:white;border:1px solid #333;padding:13px;border-radius:7px}
+.save{background:white;color:black;border:0;padding:13px 22px;border-radius:7px;font-weight:bold;cursor:pointer}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:17px 0;border-bottom:1px solid #292929}
+.toggle-row p{font-size:14px}
+.toggle-row small{display:block;color:#888;margin-top:5px}
+.toggle-row input{width:18px;height:18px;accent-color:white}
+.message{color:#78dba5;margin-top:15px;font-size:13px}
+@media(max-width:700px){.sidebar{width:75px;padding:20px 8px}.logo{font-size:11px}.nav a{font-size:10px;padding:10px 5px}main{padding:20px 12px}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+<div class="logo">STUDIOX<span> FLOW</span></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="orders.html">Orders</a>
+<a href="customers.html">Customers</a>
+<a href="inventory.html">Inventory</a>
+<a href="payments.html">Payments</a>
+<a href="settings.html" class="active">Settings</a>
+</nav>
+</aside>
+
+<main>
+<header>
+<h1>Settings</h1>
+<p>Manage your store and account preferences.</p>
+</header>
+
+<section class="card">
+<h2>Store Profile</h2>
+<p class="description">Basic information about your business.</p>
+
+<div class="field">
+<label for="store">Store Name</label>
+<input id="store" placeholder="Enter store name">
+</div>
+
+<div class="field">
+<label for="email">Business Email</label>
+<input id="email" type="email" placeholder="Enter business email">
+</div>
+
+<div class="field">
+<label for="phone">Phone Number</label>
+<input id="phone" placeholder="Enter phone number">
+</div>
+
+<div class="field">
+<label for="currency">Store Currency</label>
+<select id="currency">
+<option value="NGN">Nigerian Naira (₦)</option>
+<option value="USD">US Dollar ($)</option>
+<option value="GBP">British Pound (£)</option>
+<option value="EUR">Euro (€)</option>
+</select>
+</div>
+
+<button class="save" onclick="saveSettings()">Save Changes</button>
+<p class="message" id="message"></p>
+</section>
+
+<section class="card">
+<h2>Notifications</h2>
+<p class="description">Choose which updates you want to receive.</p>
+
+<div class="toggle-row">
+  <div>
+    <p>New Orders</p>
+    <small>Get notified when a new order arrives.</small>
+  </div>
+  <input type="checkbox" id="newOrderNotifications" checked>
+</div>
+
+<div class="toggle-row">
+  <div>
+    <p>Payment Updates</p>
+    <small>Get notified when payment status changes.</small>
+  </div>
+  <input type="checkbox" id="paymentNotifications" checked>
+</div>
+
+<div class="toggle-row">
+  <div>
+    <p>Low Stock Alerts</p>
+    <small>Get notified when products run low.</small>
+  </div>
+  <input type="checkbox" id="stockNotifications" checked>
+</div>
+</section>
+
+<section class="card">
+<h2>Account</h2>
+<p class="description">Your StudioX Flow account information.</p>
+<p style="color:#888;font-size:13px">Account status: <span style="color:#78dba5">Demo Mode</span></p>
+</section>
+
+</main>
+
+<script>
+function saveSettings(){
+  const settings = {
+    store: document.getElementById('store').value,
+    email: document.getElementById('email').value,
+    phone: document.getElementById('phone').value,
+    currency: document.getElementById('currency').value,
+
+    newOrderNotifications: document.getElementById('newOrderNotifications').checked,
+    paymentNotifications: document.getElementById('paymentNotifications').checked,
+    stockNotifications: document.getElementById('stockNotifications').checked
+  };
+
+  localStorage.setItem('studioxSettings', JSON.stringify(settings));
+
+  document.getElementById('message').textContent =
+    'Settings saved successfully.';
+
+  setTimeout(() => {
+    window.location.reload();
+  }, 800);
+}
+</script>
+
+</body>
+<script src="data.js"></script>
+</html>
